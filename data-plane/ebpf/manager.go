@@ -98,16 +98,49 @@ func NewManager(iface string) (*Manager, error) {
 func (m *Manager) compileEBPF() error {
 	log.Println("Compiling eBPF program...")
 
-	// Проверяем наличие исходного файла
-	ebpfSource := "./ebpf/firewall.c"
-	if _, err := os.Stat(ebpfSource); os.IsNotExist(err) {
-		// Пробуем альтернативный путь
-		ebpfSource = "/app/ebpf/firewall.c"
-		if _, err := os.Stat(ebpfSource); os.IsNotExist(err) {
-			return fmt.Errorf("eBPF source file not found at ./ebpf/firewall.c or /app/ebpf/firewall.c")
+	// Список возможных путей к исходному файлу
+	possiblePaths := []string{
+		"./ebpf/firewall.c",
+		"/app/ebpf/firewall.c",
+		"ebpf/firewall.c",
+	}
+
+	var ebpfSource string
+	var found bool
+
+	// Ищем файл по всем возможным путям
+	for _, path := range possiblePaths {
+		if _, err := os.Stat(path); err == nil {
+			ebpfSource = path
+			found = true
+			log.Printf("Found eBPF source at: %s", ebpfSource)
+			break
 		}
 	}
-	log.Printf("Using eBPF source: %s", ebpfSource)
+
+	if !found {
+		// Показываем текущую директорию для отладки
+		cwd, _ := os.Getwd()
+		log.Printf("Current working directory: %s", cwd)
+
+		// Показываем содержимое текущей директории
+		if files, err := os.ReadDir("."); err == nil {
+			log.Println("Files in current directory:")
+			for _, file := range files {
+				log.Printf("  - %s", file.Name())
+			}
+		}
+
+		// Показываем содержимое /app если существует
+		if files, err := os.ReadDir("/app"); err == nil {
+			log.Println("Files in /app:")
+			for _, file := range files {
+				log.Printf("  - %s", file.Name())
+			}
+		}
+
+		return fmt.Errorf("eBPF source file not found in any of: %v", possiblePaths)
+	}
 
 	// Проверяем наличие clang
 	if _, err := exec.LookPath("clang"); err != nil {
