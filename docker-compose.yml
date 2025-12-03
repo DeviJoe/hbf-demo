@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   # RabbitMQ - Event Gateway для обмена сообщениями
   rabbitmq:
@@ -71,11 +69,11 @@ services:
     restart: unless-stopped
     networks:
       - hbf-network
-    # Монтируем /sys для работы с eBPF
+    # Монтируем /sys для работы с eBPF (только на Linux)
     volumes:
       - /sys/fs/bpf:/sys/fs/bpf
       - /sys/kernel/debug:/sys/kernel/debug
-      - data-plane/ebpf:/app/ebpf
+      - ./data-plane/ebpf:/app/ebpf
 
   # Data Plane Agent 2 - агент на второй ноде (для демонстрации масштабируемости)
   data-plane-2:
@@ -98,10 +96,11 @@ services:
     restart: unless-stopped
     networks:
       - hbf-network
+    # Монтируем /sys для работы с eBPF (только на Linux)
     volumes:
       - /sys/fs/bpf:/sys/fs/bpf
       - /sys/kernel/debug:/sys/kernel/debug
-      - data-plane/ebpf:/app/ebpf
+      - ./data-plane/ebpf:/app/ebpf
 
 networks:
   hbf-network:

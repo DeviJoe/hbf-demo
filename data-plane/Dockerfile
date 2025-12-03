@@ -33,6 +33,7 @@ RUN apk add --no-cache \
     clang \
     llvm \
     linux-headers \
+    libbpf-dev \
     iproute2 \
     iptables \
     ca-certificates
@@ -44,5 +45,8 @@ COPY --from=builder /build/data-plane .
 
 # Копируем eBPF исходники
 COPY --from=builder /build/ebpf/ /app/ebpf/
+
+# Копируем BPF headers из builder
+COPY --from=builder /usr/include/bpf /usr/include/bpf
 
 CMD ["./data-plane"]
