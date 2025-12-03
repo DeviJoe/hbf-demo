@@ -22,6 +22,9 @@ RUN go mod download
 # Копируем исходный код
 COPY . .
 
+# Проверяем наличие eBPF файла
+RUN ls -la ebpf/ && test -f ebpf/firewall.c || (echo "ERROR: firewall.c not found!" && exit 1)
+
 # Собираем приложение
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o data-plane .
 
@@ -37,13 +40,16 @@ RUN apk add --no-cache \
     iptables \
     ca-certificates
 
-WORKDIR /root/
+WORKDIR /app
 
 # Копируем бинарник из builder
 COPY --from=builder /app/data-plane .
 
 # Копируем eBPF исходники (нужны для компиляции на лету)
 COPY --from=builder /app/ebpf ./ebpf
+
+# Проверяем, что файлы скопировались
+RUN ls -la . && ls -la ebpf/ && test -f ebpf/firewall.c || (echo "ERROR: firewall.c not copied!" && exit 1)
 
 # Агент требует привилегированного режима для загрузки eBPF программ
 # Это указывается в docker-compose.yml

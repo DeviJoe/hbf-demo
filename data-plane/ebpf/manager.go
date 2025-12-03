@@ -98,13 +98,28 @@ func NewManager(iface string) (*Manager, error) {
 func (m *Manager) compileEBPF() error {
 	log.Println("Compiling eBPF program...")
 
-	// Для демонстрации используем предварительно скомпилированный объектный файл
-	// В реальности здесь был бы вызов clang для компиляции
+	// Проверяем наличие исходного файла
+	ebpfSource := "./ebpf/firewall.c"
+	if _, err := os.Stat(ebpfSource); os.IsNotExist(err) {
+		// Пробуем альтернативный путь
+		ebpfSource = "/app/ebpf/firewall.c"
+		if _, err := os.Stat(ebpfSource); os.IsNotExist(err) {
+			return fmt.Errorf("eBPF source file not found at ./ebpf/firewall.c or /app/ebpf/firewall.c")
+		}
+	}
+	log.Printf("Using eBPF source: %s", ebpfSource)
+
+	// Проверяем наличие clang
+	if _, err := exec.LookPath("clang"); err != nil {
+		return fmt.Errorf("clang not found: %w", err)
+	}
+
+	// Компилируем eBPF программу
 	cmd := exec.Command("clang",
 		"-O2",
 		"-g",
 		"-target", "bpf",
-		"-c", "/app/ebpf/firewall.c",
+		"-c", ebpfSource,
 		"-o", m.objFile,
 	)
 
