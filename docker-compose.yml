@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   # RabbitMQ - Event Gateway для обмена сообщениями
@@ -6,8 +6,8 @@ services:
     image: rabbitmq:3.12-management-alpine
     container_name: hbf-rabbitmq
     ports:
-      - "5672:5672"      # AMQP порт
-      - "15672:15672"    # Management UI
+      - "5672:5672" # AMQP порт
+      - "15672:15672" # Management UI
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
@@ -37,7 +37,15 @@ services:
     networks:
       - hbf-network
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/health"]
+      test:
+        [
+          "CMD",
+          "wget",
+          "--quiet",
+          "--tries=1",
+          "--spider",
+          "http://localhost:8080/api/health",
+        ]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -48,11 +56,11 @@ services:
       context: ./data-plane
       dockerfile: Dockerfile
     container_name: hbf-agent-1
-    privileged: true  # Требуется для загрузки eBPF программ
+    privileged: true # Требуется для загрузки eBPF программ
     cap_add:
-      - SYS_ADMIN      # Для работы с eBPF
-      - NET_ADMIN      # Для работы с сетью
-      - SYS_RESOURCE   # Для работы с BPF maps
+      - SYS_ADMIN # Для работы с eBPF
+      - NET_ADMIN # Для работы с сетью
+      - SYS_RESOURCE # Для работы с BPF maps
     environment:
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       NETWORK_INTERFACE: eth0
@@ -67,6 +75,7 @@ services:
     volumes:
       - /sys/fs/bpf:/sys/fs/bpf
       - /sys/kernel/debug:/sys/kernel/debug
+      - data-plane/ebpf:/app/ebpf
 
   # Data Plane Agent 2 - агент на второй ноде (для демонстрации масштабируемости)
   data-plane-2:
@@ -92,6 +101,7 @@ services:
     volumes:
       - /sys/fs/bpf:/sys/fs/bpf
       - /sys/kernel/debug:/sys/kernel/debug
+      - data-plane/ebpf:/app/ebpf
 
 networks:
   hbf-network:
