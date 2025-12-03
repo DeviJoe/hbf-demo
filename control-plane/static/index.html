@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HBF Demo - Host-Based Firewall Control Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .main-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin: 0 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f8f9fa;
+            color: #333;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-ingress {
+            background: #3498db;
+            color: white;
+        }
+
+        .badge-egress {
+            background: #9b59b6;
+            color: white;
+        }
+
+        .badge-allow {
+            background: #27ae60;
+            color: white;
+        }
+
+        .badge-drop {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .badge-enabled {
+            background: #27ae60;
+            color: white;
+        }
+
+        .badge-disabled {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 600px;
+            animation: slideDown 0.3s;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            color: #333;
+        }
+
+        .close {
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+            margin-right: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 6px;
+            color: white;
+            font-weight: 600;
+            z-index: 2000;
+            animation: slideIn 0.3s;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+            }
+            to {
+                transform: translateX(0);
+            }
+        }
+
+        .notification-success {
+            background: #27ae60;
+        }
+
+        .notification-error {
+            background: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ HBF Demo - Host-Based Firewall</h1>
+            <p>Event-driven eBPF firewall management with Go</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Total Rules</h3>
+                <div class="value" id="totalRules">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Packets Blocked</h3>
+                <div class="value" id="packetsBlocked">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Packets Allowed</h3>
+                <div class="value" id="packetsAllowed">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Active Agents</h3>
+                <div class="value" id="activeAgents">0</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="controls">
+                <h2>Firewall Rules</h2>
+                <button class="btn btn-primary" onclick="openCreateModal()">➕ Add New Rule</button>
+            </div>
+
+            <div id="rulesContainer">
+                <table id="rulesTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Direction</th>
+                            <th>Action</th>
+                            <th>Protocol</th>
+                            <th>Source</th>
+                            <th>Destination</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rulesBody">
+                    </tbody>
+                </table>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <div style="font-size: 64px;">🔒</div>
+                    <h3>No firewall rules configured</h3>
+                    <p>Click "Add New Rule" to create your first firewall rule</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal для создания/редактирования правила -->
+    <div id="ruleModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Create Firewall Rule</h2>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="ruleForm">
+                <input type="hidden" id="ruleId">
+
+                <div class="form-group">
+                    <label>Rule Name *</label>
+                    <input type="text" id="ruleName" required placeholder="e.g., Block SSH from external">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Direction *</label>
+                        <select id="ruleDirection" required>
+                            <option value="ingress">Ingress (Incoming)</option>
+                            <option value="egress">Egress (Outgoing)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Action *</label>
+                        <select id="ruleAction" required>
+                            <option value="drop">Drop (Block)</option>
+                            <option value="allow">Allow</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Protocol *</label>
+                        <select id="ruleProtocol" required>
+                            <option value="any">Any</option>
+                            <option value="tcp">TCP</option>
+                            <option value="udp">UDP</option>
+                            <option value="icmp">ICMP</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Priority *</label>
+                        <input type="number" id="rulePriority" value="100" required min="1" max="1000">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Source IP (CIDR)</label>
+                        <input type="text" id="ruleSourceIP" placeholder="0.0.0.0/0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Source Port</label>
+                        <input type="number" id="ruleSourcePort" placeholder="0 (any)" min="0" max="65535">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Destination IP (CIDR)</label>
+                        <input type="text" id="ruleDestIP" placeholder="0.0.0.0/0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Destination Port</label>
+                        <input type="number" id="ruleDestPort" placeholder="0 (any)" min="0" max="65535">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="ruleDescription" placeholder="Optional description for this rule"></textarea>
+                </div>
+
+                <div class="form-group checkbox-group">
+                    <input type="checkbox" id="ruleEnabled" checked>
+                    <label for="ruleEnabled">Enable this rule immediately</label>
+                </div>
+
+                <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Rule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let currentRules = [];
+
+        // Загрузка правил при старте
+        async function loadRules() {
+            try {
+                const response = await fetch(`${API_BASE}/rules`);
+                currentRules = await response.json();
+                renderRules();
+            } catch (error) {
+                console.error('Failed to load rules:', error);
+                showNotification('Failed to load rules', 'error');
+            }
+        }
+
+        // Загрузка статистики
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const stats = await response.json();
+
+                document.getElementById('totalRules').textContent = stats.total_rules || 0;
+                document.getElementById('packetsBlocked').textContent = (stats.packets_blocked || 0).toLocaleString();
+                document.getElementById('packetsAllowed').textContent = (stats.packets_allowed || 0).toLocaleString();
+                document.getElementById('activeAgents').textContent = stats.active_agents || 0;
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+
+        // Отрисовка таблицы правил
+        function renderRules() {
+            const tbody = document.getElementById('rulesBody');
+            const emptyState = document.getElementById('emptyState');
+
+            if (currentRules.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                document.getElementById('rulesTable').style.display = 'none';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            document.getElementById('rulesTable').style.display = 'table';
+
+            tbody.innerHTML = currentRules.map(rule => `
+                <tr>
+                    <td><strong>${rule.name}</strong></td>
+                    <td><span class="badge badge-${rule.direction}">${rule.direction}</span></td>
+                    <td><span class="badge badge-${rule.action}">${rule.action}</span></td>
+                    <td>${rule.protocol.toUpperCase()}</td>
+                    <td>${rule.source_ip || 'any'}${rule.source_port ? ':' + rule.source_port : ''}</td>
+                    <td>${rule.dest_ip || 'any'}${rule.dest_port ? ':' + rule.dest_port : ''}</td>
+                    <td>${rule.priority}</td>
+                    <td><span class="badge badge-${rule.enabled ? 'enabled' : 'disabled'}">${rule.enabled ? 'Enabled' : 'Disabled'}</span></td>
+                    <td>
+                        <button class="btn btn-primary btn-small" onclick="editRule('${rule.id}')">Edit</button>
+                        <button class="btn btn-danger btn-small" onclick="deleteRule('${rule.id}')">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Открыть модальное окно для создания
+        function openCreateModal() {
+            document.getElementById('modalTitle').textContent = 'Create Firewall Rule';
+            document.getElementById('ruleForm').reset();
+            document.getElementById('ruleId').value = '';
+            document.getElementById('ruleEnabled').checked = true;
+            document.getElementById('ruleModal').style.display = 'block';
+        }
+
+        // Редактирование правила
+        function editRule(id) {
+            const rule = currentRules.find(r => r.id === id);
+            if (!rule) return;
+
+            document.getElementById('modalTitle').textContent = 'Edit Firewall Rule';
+            document.getElementById('ruleId').value = rule.id;
+            document.getElementById('ruleName').value = rule.name;
+            document.getElementById('ruleDirection').value = rule.direction;
+            document.getElementById('ruleAction').value = rule.action;
+            document.getElementById('ruleProtocol').value = rule.protocol;
+            document.getElementById('ruleSourceIP').value = rule.source_ip || '';
+            document.getElementById('ruleSourcePort').value = rule.source_port || '';
+            document.getElementById('ruleDestIP').value = rule.dest_ip || '';
+            document.getElementById('ruleDestPort').value = rule.dest_port || '';
+            document.getElementById('rulePriority').value = rule.priority;
+            document.getElementById('ruleDescription').value = rule.description || '';
+            document.getElementById('ruleEnabled').checked = rule.enabled;
+            document.getElementById('ruleModal').style.display = 'block';
+        }
+
+        // Закрыть модальное окно
+        function closeModal() {
+            document.getElementById('ruleModal').style.display = 'none';
+        }
+
+        // Удалить правило
+        async function deleteRule(id) {
+            if (!confirm('Are you sure you want to delete this rule?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/rules/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    showNotification('Rule deleted successfully', 'success');
+                    loadRules();
+                    loadStats();
+                } else {
+                    showNotification('Failed to delete rule', 'error');
+                }
+            } catch (error) {
+                console.error('Failed to delete rule:', error);
+                showNotification('Failed to delete rule', 'error');
+            }
+        }
+
+        // Отправка формы
+        document.getElementById('ruleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const ruleId = document.getElementById('ruleId').value;
+            const rule = {
+                name: document.getElementById('ruleName').value,
+                direction: document.getElementById('ruleDirection').value,
+                action: document.getElementById('ruleAction').value,
+                protocol: document.getElementById('ruleProtocol').value,
+                source_ip: document.getElementById('ruleSourceIP').value || '',
+                source_port: parseInt(document.getElementById('ruleSourcePort').value) || 0,
+                dest_ip: document.getElementById('ruleDestIP').value || '',
+                dest_port: parseInt(document.getElementById('ruleDestPort').value) || 0,
+                priority: parseInt(document.getElementById('rulePriority').value),
+                description: document.getElementById('ruleDescription').value,
+                enabled: document.getElementById('ruleEnabled').checked
+            };
+
+            try {
+                const url = ruleId ? `${API_BASE}/rules/${ruleId}` : `${API_BASE}/rules`;
+                const method = ruleId ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(rule)
+                });
+
+                if (response.ok) {
+                    showNotification(`Rule ${ruleId ? 'updated' : 'created'} successfully`, 'success');
+                    closeModal();
+                    loadRules();
+                    loadStats();
+                } else {
+                    showNotification(`Failed to ${ruleId ? 'update' : 'create'} rule`, 'error');
+                }
+            } catch (error) {
+                console.error('Failed to save rule:', error);
+                showNotification('Failed to save rule', 'error');
+            }
+        });
+
+        // Показать уведомление
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Закрытие модального окна по клику вне его
+        window.onclick = function(event) {
+            const modal = document.getElementById('ruleModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Инициализация
+        loadRules();
+        loadStats();
+
+        // Обновление статистики каждые 5 секунд
+        setInterval(loadStats, 5000);
+    </script>
+</body>
+</html>
